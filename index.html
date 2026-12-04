@@ -68,14 +68,15 @@ td.n{font-family:var(--mono);white-space:nowrap}
 .empty{color:var(--mute);margin:0}
 details summary{cursor:pointer;font-weight:600;font-size:13px}
 a{color:var(--accent)}
-@media (max-width:1050px){html,body{height:auto}.app{height:auto}.work{grid-template-columns:minmax(0,1fr)}.scrolly{overflow:visible}.canvasArea{flex:none;height:62vh}}
+@media (max-width:1150px){.work{grid-template-columns:230px minmax(0,1fr) 300px}.side .two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:759px){html,body{height:auto}.app{height:auto}.work{grid-template-columns:minmax(0,1fr)}.scrolly{overflow:visible}.canvasArea{flex:none;height:62vh}}
 </style>
 
 </head>
 <body>
 <div class="app">
 <header class="top">
-  <h1>Artwork Proof Checker</h1><span class="file" id="fileName">No artwork loaded</span><span class="pill" id="state">Not checked</span><span class="grow"></span>
+  <h1>Artwork Proof Checker</h1><span class="pill">v3</span><span class="file" id="fileName">No artwork loaded</span><span class="pill" id="state">Not checked</span><span class="grow"></span>
   <button class="alt" id="demo">Try a sample</button><button id="run">Check artwork</button><button id="dl" hidden>Download Word report</button>
 </header>
 <ol class="steps" id="steps"><li class="on">1 Upload</li><li>2 Check</li><li id="corr">3 Corrections</li><li>4 Complete</li></ol>
