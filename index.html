@@ -7,55 +7,80 @@
 <style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: job ticket on the left, proof results on the right; stacks on narrow screens */
-:root{--bg:#eef0f2;--panel:#fff;--fg:#14181d;--mute:#59636f;--line:#d3d8de;--accent:#006f9e;--on:#fff;--hi:#b3135f;--med:#8a6100;--ok:#1d7446;
+/* Layout: artwork management workspace: top bar, stage strip, job panel | artwork viewer | review panel */
+:root{--bg:#e6e9ed;--panel:#fff;--fg:#17202b;--mute:#586574;--line:#d2d8df;--accent:#1f5fbf;--on:#fff;--hi:#b3135f;--med:#8a6100;--ok:#1d7446;--top:#1e2937;--topfg:#f2f5f8;--stage:#9aa3ad;--sel:#e8f0fc;
 --sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161a;--panel:#1b2127;--fg:#e8ecf0;--mute:#9da8b4;--line:#323b45;--accent:#4fc3ee;--on:#08161d;--hi:#ff7ab2;--med:#e8b64a;--ok:#6fd39c;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#12161a;--panel:#1b2127;--fg:#e8ecf0;--mute:#9da8b4;--line:#323b45;--accent:#4fc3ee;--on:#08161d;--hi:#ff7ab2;--med:#e8b64a;--ok:#6fd39c;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101418;--panel:#1a2027;--fg:#e8ecf0;--mute:#9da8b4;--line:#303a45;--accent:#74a9ff;--on:#081426;--hi:#ff7ab2;--med:#e8b64a;--ok:#6fd39c;--top:#0a0e13;--topfg:#e8ecf0;--stage:#3a424c;--sel:#22324a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101418;--panel:#1a2027;--fg:#e8ecf0;--mute:#9da8b4;--line:#303a45;--accent:#74a9ff;--on:#081426;--hi:#ff7ab2;--med:#e8b64a;--ok:#6fd39c;--top:#0a0e13;--topfg:#e8ecf0;--stage:#3a424c;--sel:#22324a;color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans)}
-.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-header{display:flex;justify-content:space-between;gap:16px;align-items:end;flex-wrap:wrap;margin-bottom:18px}
-h1{margin:0;font-size:26px;letter-spacing:-.01em}
-header p{margin:2px 0 0;color:var(--mute)}
-.bar{display:flex;height:10px;width:132px}.bar i{flex:1}
-.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:18px;align-items:start}
-@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
-section{background:var(--panel);border:1px solid var(--line);padding:16px;min-width:0}
-.col{display:flex;flex-direction:column;gap:14px;min-width:0}
-h2{margin:0 0 10px;font-size:15px}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 var(--sans)}
+.app{display:flex;flex-direction:column;height:100%;min-height:560px}
+.top{background:var(--top);color:var(--topfg);display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:9px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{margin:0;font-size:16px}.file{opacity:.8;min-width:0;overflow-wrap:anywhere}.grow{flex:1}
+.pill{font:500 11px var(--mono);border:1px solid currentColor;border-radius:99px;padding:2px 9px}
+.steps{display:flex;background:var(--panel);border-bottom:1px solid var(--line);margin:0;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));list-style:none;overflow-x:auto;flex:none}
+.steps li{padding:7px 18px 6px 0;color:var(--mute);white-space:nowrap;border-bottom:3px solid transparent;margin-right:14px}
+.steps li.on{color:var(--fg);font-weight:600;border-bottom-color:var(--accent)}.steps li.past{color:var(--ok)}
+.work{flex:1;min-height:0;display:grid;grid-template-columns:290px minmax(0,1fr) 420px;gap:1px;background:var(--line)}
+.side,.review,.viewer{background:var(--panel);min-width:0;min-height:0;display:flex;flex-direction:column}
+.scrolly{overflow:auto;flex:1;min-height:0}
+section{padding:12px 16px;border-bottom:1px solid var(--line);min-width:0}
+h2{margin:0 0 8px;font-size:13px}
 label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
-input,select,textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:7px 9px;border-radius:3px}
-textarea{min-height:96px;resize:vertical}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.two+.two,.f{margin-top:10px}
-button{font:600 14px var(--sans);border-radius:3px;border:1px solid var(--accent);background:var(--accent);color:var(--on);padding:10px 14px;cursor:pointer}
+input,select,textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:6px 8px;border-radius:3px}
+input[type=checkbox]{width:16px;height:16px;flex:none;accent-color:var(--accent)}
+textarea{min-height:84px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.two+.two,.f{margin-top:8px}
+button{font:600 13px var(--sans);border-radius:3px;border:1px solid var(--accent);background:var(--accent);color:var(--on);padding:7px 12px;cursor:pointer}
 button.alt{background:transparent;color:var(--accent)}
-button:disabled{opacity:.5;cursor:default}
+.top button.alt{color:var(--topfg);border-color:currentColor}
+button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.btns{display:flex;gap:10px;flex-wrap:wrap}
-.status{min-height:1.5em;color:var(--mute);font-size:13px;margin:8px 0 0}
-.verdicts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
-.v{background:var(--panel);padding:10px 12px}.v span{display:block;font-size:12px;color:var(--mute)}.v b{font-size:17px}
+.status{color:var(--mute);font-size:12px;margin:0;padding:5px max(16px,env(safe-area-inset-right,0px)) 5px max(16px,env(safe-area-inset-left,0px));background:var(--panel);border-top:1px solid var(--line);min-height:29px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line)}
+.tools button{padding:4px 10px}.tools label{display:flex;gap:6px;align-items:center;margin:0}
+.canvasArea{background:var(--stage);overflow:auto;flex:1;min-height:0;padding:20px;display:flex}
+.sheet{position:relative;margin:auto;line-height:0;box-shadow:0 3px 16px rgba(0,0,0,.35)}
+.sheet canvas{background:#fff}
+.box{position:absolute;pointer-events:none}
+.box.trim{border:1px solid #00a0df}.box.bld{border:1px dashed #e5007e}.box.mark{border:3px solid #e5007e;background:rgba(229,0,126,.14)}
+.hint{margin:auto;max-width:34ch;text-align:center;background:var(--panel);padding:18px;line-height:1.5}
+.thumbs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-top:1px solid var(--line)}
+.thumbs button{padding:3px 11px;font-family:var(--mono)}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{background:transparent;color:var(--mute);border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 14px}
+.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:9px 16px;border-bottom:1px solid var(--line)}
+.item.sel{background:var(--sel)}.item.done .body{opacity:.5}
+.body{background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0;overflow-wrap:anywhere;white-space:pre-line}
+.body b{display:block}.body small{display:block;color:var(--mute);font-size:12px}
+.doneL{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;font-size:11px}
+.verdicts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.v{background:var(--panel);padding:8px 10px}.v span{display:block;font-size:12px;color:var(--mute)}.v b{font-size:15px;overflow-wrap:anywhere}
 .bad{color:var(--hi)}.warn{color:var(--med)}.good{color:var(--ok)}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-th{color:var(--mute);font-weight:500;white-space:nowrap;overflow-wrap:normal}
-td.n{font-family:var(--mono);white-space:nowrap;overflow-wrap:normal}
-.tag{white-space:nowrap;font:500 11px var(--mono);border:1px solid currentColor;padding:1px 6px;border-radius:2px}
-.empty{color:var(--mute)}
-details summary{cursor:pointer;font-weight:600;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{text-align:left;vertical-align:top;padding:6px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500}
+td.n{font-family:var(--mono);white-space:nowrap}
+.tag{white-space:nowrap;font:500 11px var(--mono);border:1px solid currentColor;padding:0 5px;border-radius:2px}
+.empty{color:var(--mute);margin:0}
+details summary{cursor:pointer;font-weight:600;font-size:13px}
+a{color:var(--accent)}
+@media (max-width:1050px){html,body{height:auto}.app{height:auto}.work{grid-template-columns:minmax(0,1fr)}.scrolly{overflow:visible}.canvasArea{flex:none;height:62vh}}
 </style>
 
 </head>
 <body>
-<div class="wrap">
-<header>
-  <div><h1>Artwork Proof Checker</h1><p>Check a PDF against your approved copy and print specs, then save a Word report with a Done box for every fix.</p></div>
-  <div class="bar" aria-hidden="true"><i style="background:#00a0df"></i><i style="background:#e5007e"></i><i style="background:#ffe500"></i><i style="background:#111"></i></div>
+<div class="app">
+<header class="top">
+  <h1>Artwork Proof Checker</h1><span class="file" id="fileName">No artwork loaded</span><span class="pill" id="state">Not checked</span><span class="grow"></span>
+  <button class="alt" id="demo">Try a sample</button><button id="run">Check artwork</button><button id="dl" hidden>Download Word report</button>
 </header>
-<div class="grid">
-<div class="col">
+<ol class="steps" id="steps"><li class="on">1 Upload</li><li>2 Check</li><li id="corr">3 Corrections</li><li>4 Complete</li></ol>
+<div class="work">
+<aside class="side" aria-label="Job"><div class="scrolly">
   <section>
     <h2>Files</h2>
     <label for="art">Artwork (PDF)</label><input type="file" id="art" accept=".pdf,application/pdf">
@@ -77,16 +102,23 @@ details summary{cursor:pointer;font-weight:600;font-size:14px}
     <div class="f"><label for="lang">Spelling language</label><select id="lang"><option>South African English</option><option>British English</option><option>American English</option><option>Afrikaans</option></select></div>
     </details>
   </section>
-  <div>
-    <div class="f" id="ltBox" hidden><label style="display:flex;gap:8px;align-items:start;font-size:13px"><input type="checkbox" id="lt" style="width:auto;margin-top:3px"><span>Check spelling and grammar with <a href="https://languagetool.org" target="_blank" style="color:var(--accent)">LanguageTool</a>. This sends the text of your artwork to languagetool.org. English only.</span></label></div>
-    <div class="btns" style="margin-top:10px"><button id="run">Check artwork</button><button class="alt" id="demo">Try a sample</button></div>
-    <p class="status" id="status" role="status"></p>
+  <section><div class="f" id="ltBox" hidden><label style="display:flex;gap:8px;align-items:start;font-size:13px"><input type="checkbox" id="lt" style="width:auto;margin-top:3px"><span>Check spelling and grammar with <a href="https://languagetool.org" target="_blank" style="color:var(--accent)">LanguageTool</a>. This sends the text of your artwork to languagetool.org. English only.</span></label></div></section>
+</div></aside>
+<main class="viewer">
+  <div class="tools">
+    <button class="alt" id="prev" aria-label="Previous page">‹</button><span id="pageNo">Page – of –</span><button class="alt" id="next" aria-label="Next page">›</button>
+    <button class="alt" id="zout" aria-label="Zoom out">−</button><span id="zoomNo">Fit</span><button class="alt" id="zin" aria-label="Zoom in">+</button>
+    <label><input type="checkbox" id="boxes" checked>Trim (blue) and bleed (pink)</label>
   </div>
+  <div class="canvasArea" id="area"><p class="hint">Add an artwork PDF in the left panel and choose <b>Check artwork</b>, or choose <b>Try a sample</b>.</p></div>
+  <div class="thumbs" id="thumbs"></div>
+</main>
+<aside class="review" aria-label="Review">
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="scrolly" id="out"><section><p class="empty">Corrections, colour results, image DPI and the file inventory appear here after a check.</p></section></div>
+</aside>
 </div>
-<div class="col" id="out">
-  <section><h2>Results</h2><p class="empty">Add an artwork PDF and choose <b>Check artwork</b>. You will see colour mode, RGB content, spot colours, fonts, image resolution, bleed, copy differences and spelling here. <b>Try a sample</b> runs a test label with deliberate faults.</p></section>
-</div>
-</div>
+<div><p class="status" id="status" role="status"></p><p class="status" id="dlStatus" role="status" hidden></p></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
@@ -188,7 +220,8 @@ function scanStream(data,res,state,page,acc,depth){
     const wp=Math.hypot(st.m[0],st.m[1]),hp=Math.hypot(st.m[2],st.m[3]);
     const dx=wp?Math.round(w/(wp/72)):null,dy=hp?Math.round(h/(hp/72)):null;
     const dpi=dx&&dy?Math.min(dx,dy):null;
-    acc.images.push({page,name,w,h,space:info.kind,dpi,dx,dy,mm:`${(wp*MM).toFixed(0)} × ${(hp*MM).toFixed(0)} mm`});
+    const xs=[0,st.m[0],st.m[2],st.m[0]+st.m[2]].map(v=>v+st.m[4]),ys=[0,st.m[1],st.m[3],st.m[1]+st.m[3]].map(v=>v+st.m[5]);
+    acc.images.push({page,name,box:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],w,h,space:info.kind,dpi,dx,dy,mm:`${(wp*MM).toFixed(0)} × ${(hp*MM).toFixed(0)} mm`});
   };
   const form=(stream,matrix,from=st.m)=>{
     if(depth>8||acc.budget--<0){acc.partial=true;return}
@@ -267,9 +300,9 @@ async function pdfText(pdf){
   const pages=[];
   for(let i=1;i<=pdf.numPages;i++){
     const p=await pdf.getPage(i),tc=await p.getTextContent();
-    let s="",small=[];
-    for(const it of tc.items){s+=it.str+(it.hasEOL?"\n":"");const size=Math.hypot(it.transform[2],it.transform[3]);if(it.str.trim().length>1&&size>0)small.push({size,str:it.str.trim()})}
-    pages.push({page:i,text:s.replace(/(\p{L})-\n(\p{Ll})/gu,"$1$2"),runs:small,fromImage:false});
+    let s="",small=[],items=[];
+    for(const it of tc.items){if(it.str.trim()){const t=it.transform;items.push({str:it.str,box:[t[4],t[5]-it.height*.25,t[4]+it.width,t[5]+it.height]})}s+=it.str+(it.hasEOL?"\n":"");const size=Math.hypot(it.transform[2],it.transform[3]);if(it.str.trim().length>1&&size>0)small.push({size,str:it.str.trim()})}
+    pages.push({page:i,text:s.replace(/(\p{L})-\n(\p{Ll})/gu,"$1$2"),runs:small,items,fromImage:false});
   }
   return pages;
 }
@@ -386,14 +419,14 @@ async function languageTool(pages,code){
 /* ---------- Checks ---------- */
 const list=s=>[...s].sort((a,b)=>a-b).join(", ");
 function printFindings(a,pages,o){
-  const f=[],add=(cat,page,issue,found,fix,priority)=>f.push({cat,page,issue,found,fix,priority});
+  const f=[],add=(cat,page,issue,found,fix,priority,box)=>f.push({cat,page,issue,found,fix,priority,box});
   for(const [k,set] of a.colours){const [kind,what]=k.split("|");
     if(kind==="RGB"||kind==="Lab")add("colour",list(set),`${kind} ${what}`,`${kind} colour used`,"Convert to CMYK or an approved spot colour.","High");
     if(kind==="Unknown")add("colour",list(set),"Colour space not recognised",what,"Check in Acrobat Output Preview.","Medium")}
   a.images.forEach(i=>{
     const label=`Image ${i.w} × ${i.h} px, placed at ${i.mm}`;
-    if(i.space==="RGB"||i.space==="Lab")add("colour",i.page,`${i.space} image`,label,"Convert the image to CMYK and relink.","High");
-    if(i.dpi&&i.dpi<o.dpi&&Math.min(i.w,i.h)>8)add("print",i.page,"Low image resolution",`${label}: ${i.dpi} effective DPI`,`Replace with an image of at least ${o.dpi} DPI at this size.`,i.dpi<o.dpi*0.66?"High":"Medium")});
+    if(i.space==="RGB"||i.space==="Lab")add("colour",i.page,`${i.space} image`,label,"Convert the image to CMYK and relink.","High",i.box);
+    if(i.dpi&&i.dpi<o.dpi&&Math.min(i.w,i.h)>8)add("print",i.page,"Low image resolution",`${label}: ${i.dpi} effective DPI`,`Replace with an image of at least ${o.dpi} DPI at this size.`,i.dpi<o.dpi*0.66?"High":"Medium",i.box)});
   const allowed=o.spots.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);
   if(allowed.length)for(const [n,set] of a.spots)if(!allowed.includes(n.toLowerCase()))add("colour",list(set),"Unapproved spot colour",n,"Convert to CMYK or rename to an approved spot.","High");
   if(a.maxInk.v>o.tac)add("colour",a.maxInk.page,"Total ink too high",`${a.maxInk.v}% in a vector or text colour`,`Reduce to ${o.tac}% or less.`,"Medium");
@@ -433,23 +466,78 @@ function catNote(r,k){
 
 /* ---------- Screen ---------- */
 function table(head,rows){const w=el("div",null,"scroll"),t=el("table"),tr=el("tr");head.forEach(h=>tr.append(el("th",h)));t.append(tr);rows.forEach(r=>{const x=el("tr");r.forEach(c=>{const td=el("td");if(c instanceof Node)td.append(c);else{td.textContent=c;if(/^[\d, –]+$/.test(c))td.className="n"}x.append(td)});t.append(x)});w.append(t);return w}
-function render(r){
-  const out=$("out");out.textContent="";
-  const top=el("section");top.append(el("h2",r.file+(r.sample?" (sample file)":"")));
-  const v=el("div",null,"verdicts");r.verdicts.forEach(([k,val,c])=>{const d=el("div",null,"v");d.append(el("span",k),el("b",val,c));v.append(d)});top.append(v);
-  const n=p=>r.findings.filter(f=>f.priority===p).length;
-  top.append(el("p",`${r.findings.length} item(s): ${n("High")} high, ${n("Medium")} medium, ${n("Low")} low.`));
-  const dl=el("button","Download Word report");dl.id="dl";dl.onclick=download;top.append(dl);const ds=el("p","","status");ds.id="dlStatus";top.append(ds);out.append(top);
-  CATS.forEach(([k,title])=>{
-    const s=el("section");const items=r.findings.filter(f=>f.cat===k);s.append(el("h2",`${title} (${items.length})`));
-    const note=catNote(r,k);if(note)s.append(el("p",note,"empty"));
-    if(items.length)s.append(table(["Page","Issue","Found","Fix","Priority"],items.map(f=>{const x=el("div",f.found);x.style.whiteSpace="pre-line";return[String(f.page),f.issue,x,f.fix,el("span",f.priority,"tag "+(f.priority==="High"?"bad":f.priority==="Medium"?"warn":""))]})));
-    out.append(s)});
-  const im=el("section");im.append(el("h2",`Images and effective DPI (${r.images.length})`));
-  im.append(r.images.length?table(IMG_HEAD,r.images):el("p","No placed images in this PDF.","empty"));out.append(im);
-  const inv=el("section");inv.append(el("h2","File inventory"));
-  inv.append(table(["Item","Detail","Pages"],r.inventory));out.append(inv);
+const view={page:1,zoom:1,tab:"Corrections",filter:"all",sel:null,seq:0,task:null};
+function locate(f){ /* box on the page for a finding, where one can be worked out */
+  if(f.box)return f.box;
+  const p=result.pages.find(p=>p.page===Number(f.page));if(!p)return null;
+  let t=f.cat==="copy"?(f.fix.match(/(?:Change|Remove|remove|change) “([^”]+)”/)||[])[1]||f.found.split("\n")[0].replace(/^Artwork: /,""):f.found.split("\n")[0];
+  t=clean(t).toLowerCase().trim();if(t.length<2)return null;
+  const hit=p.items.find(i=>clean(i.str).toLowerCase().includes(t))||p.items.find(i=>i.str.trim().length>5&&t.includes(clean(i.str).toLowerCase().trim()));
+  return hit?hit.box:null;
 }
+async function draw(){
+  if(!result)return;const seq=++view.seq,area=$("area");
+  const pg=await result.pdf.getPage(view.page);if(seq!==view.seq)return;
+  const v1=pg.getViewport({scale:1}),fit=Math.max(.1,Math.min((area.clientWidth-40)/v1.width,(area.clientHeight-40)/v1.height));
+  const vp=pg.getViewport({scale:fit*view.zoom}),ratio=Math.min(window.devicePixelRatio||1,2,4000/Math.max(vp.width,vp.height));
+  const c=el("canvas");c.width=vp.width*ratio;c.height=vp.height*ratio;c.style.width=vp.width+"px";c.style.height=vp.height+"px";
+  view.task?.cancel();view.task=pg.render({canvasContext:c.getContext("2d"),viewport:vp,transform:[ratio,0,0,ratio,0,0]});
+  try{await view.task.promise}catch{return}
+  if(seq!==view.seq)return;
+  const sheet=el("div",null,"sheet");sheet.append(c);
+  const box=(b,cls,pad=0)=>{const q=vp.convertToViewportRectangle(b),d=el("div",null,"box "+cls);Object.assign(d.style,{left:Math.min(q[0],q[2])-pad+"px",top:Math.min(q[1],q[3])-pad+"px",width:Math.abs(q[2]-q[0])+pad*2+"px",height:Math.abs(q[3]-q[1])+pad*2+"px"});sheet.append(d);return d};
+  const pi=result.boxes[view.page-1];
+  if($("boxes").checked&&pi?.trim){box(pi.trim,"trim");box(pi.bleed,"bld")}
+  let mark=null;if(view.sel&&Number(view.sel.page)===view.page){const b=locate(view.sel);if(b)mark=box(b,"mark",3)}
+  area.textContent="";area.append(sheet);mark?.scrollIntoView({block:"nearest",inline:"nearest"});
+  $("pageNo").textContent=`Page ${view.page} of ${result.pdf.numPages}`;$("zoomNo").textContent=view.zoom===1?"Fit":Math.round(view.zoom*100)+"%";
+  [...$("thumbs").children].forEach((b,i)=>b.className=i+1===view.page?"":"alt");
+}
+function goPage(n){if(!result)return;view.page=Math.max(1,Math.min(result.pdf.numPages,n));draw()}
+function progress(){
+  const all=result.findings.length,done=result.findings.filter(f=>f.done).length,complete=done===all;
+  $("corr").textContent=`3 Corrections ${done}/${all}`;
+  [...$("steps").children].forEach((li,i)=>li.className=i<2||(complete&&i<3)?"past":i===(complete?3:2)?"on":"");
+  const high=result.findings.filter(f=>f.priority==="High"&&!f.done).length,unrun=result.proof!=="done";
+  $("state").textContent=high?`${high} high priority open`:!complete?`${all-done} open`:unrun?"Spelling not checked":"All items done";
+}
+function corrections(out){
+  const r=result,bar=el("section"),sel=el("select");sel.id="filter";sel.setAttribute("aria-label","Show category");
+  [["all","All categories"],...CATS].forEach(([k,t])=>{const o=el("option",`${t} (${r.findings.filter(f=>k==="all"||f.cat===k).length})`);o.value=k;sel.append(o)});
+  sel.value=view.filter;sel.onchange=()=>{view.filter=sel.value;panel()};bar.append(sel);
+  CATS.filter(([k])=>view.filter==="all"||view.filter===k).forEach(([k,t])=>{const n=catNote(r,k);if(n&&n!=="No issues found."||n&&view.filter===k){const e=el("p",t+": "+n,"empty");e.style.marginTop="6px";bar.append(e)}});
+  out.append(bar);
+  r.findings.filter(f=>view.filter==="all"||f.cat===view.filter).forEach(f=>{
+    const row=el("div",null,"item"+(f.done?" done":"")+(view.sel===f?" sel":""));
+    const b=el("button",null,"body");b.type="button";
+    const head=el("b");head.append(el("span",f.priority,"tag "+(f.priority==="High"?"bad":f.priority==="Medium"?"warn":"")),` p.${f.page} · ${f.issue}`);
+    b.append(head,el("span",f.found),el("small","Fix: "+f.fix));
+    b.onclick=()=>{view.sel=f;out.querySelectorAll(".item").forEach(x=>x.classList.remove("sel"));row.classList.add("sel");const n=parseInt(f.page);if(n)goPage(n)};
+    const l=el("label",null,"doneL"),c=el("input");c.type="checkbox";c.checked=!!f.done;c.onchange=()=>{f.done=c.checked;row.classList.toggle("done",f.done);progress()};l.append(c,"Done");
+    row.append(b,l);out.append(row)});
+}
+function panel(){
+  const r=result,out=$("out");out.textContent="";
+  $("tabs").textContent="";
+  ["Corrections","Colour","Images","File info"].forEach(t=>{const b=el("button",t);b.setAttribute("role","tab");b.setAttribute("aria-selected",t===view.tab);b.onclick=()=>{view.tab=t;panel();out.scrollTop=0};$("tabs").append(b)});
+  if(view.tab==="Corrections")return corrections(out);
+  const s=el("section");out.append(s);
+  if(view.tab==="Colour"){const v=el("div",null,"verdicts");r.verdicts.forEach(([k,val,c])=>{const d=el("div",null,"v");d.append(el("span",k),el("b",val,c));v.append(d)});s.append(v)}
+  if(view.tab==="Images"){s.append(el("h2",`Images and effective DPI (${r.images.length})`));s.append(r.images.length?table(["Page","Pixels","Placed","DPI","Colour","Result"],r.images.map(i=>[i[0],i[1],i[2],`${i[3]} (${i[4]})`,i[5],i[6]])):el("p","No placed images in this PDF.","empty"))}
+  if(view.tab==="File info")s.append(table(["Item","Detail","Pages"],r.inventory));
+}
+function render(r){
+  Object.assign(view,{page:1,zoom:1,tab:"Corrections",filter:"all",sel:null});
+  $("fileName").textContent=r.file+(r.sample?" (sample file)":"");
+  $("dl").hidden=false;$("dlStatus").hidden=true;
+  const th=$("thumbs");th.textContent="";for(let i=1;i<=r.pdf.numPages;i++){const b=el("button",String(i),"alt");b.setAttribute("aria-label","Page "+i);b.onclick=()=>goPage(i);th.append(b)}
+  panel();progress();draw();
+}
+$("prev").onclick=()=>goPage(view.page-1);$("next").onclick=()=>goPage(view.page+1);
+const zoom=k=>{view.zoom=Math.max(.5,Math.min(6,view.zoom*k));draw()};
+$("zin").onclick=()=>zoom(1.4);$("zout").onclick=()=>zoom(1/1.4);$("boxes").onchange=()=>draw();
+let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(draw,200)});
+$("dl").onclick=()=>download();
 
 /* ---------- Word report ---------- */
 function buildDoc(r){
@@ -459,7 +547,7 @@ function buildDoc(r){
   const T=(widths,head,rows)=>new d.Table({width:{size:widths.reduce((a,b)=>a+b),type:d.WidthType.DXA},columnWidths:widths,
     rows:[head,...rows].map((row,i)=>new d.TableRow({tableHeader:i===0,cantSplit:true,children:row.map((c,j)=>new d.TableCell({width:{size:widths[j],type:d.WidthType.DXA},margins:{top:60,bottom:60,left:90,right:90},
       shading:i===0?{fill:"D9E2EA",type:d.ShadingType.CLEAR,color:"auto"}:c&&c.fill?{fill:c.fill,type:d.ShadingType.CLEAR,color:"auto"}:undefined,
-      children:[c&&c.box?new d.Paragraph({alignment:d.AlignmentType.CENTER,children:[new d.CheckBox({checked:false})]}):P(c&&c.fill?c.text:c,{bold:i===0,size:17})]}))}))});
+      children:[c&&c.box?new d.Paragraph({alignment:d.AlignmentType.CENTER,children:[new d.CheckBox({checked:!!c.checked})]}):P(c&&c.fill?c.text:c,{bold:i===0,size:17})]}))}))});
   const kids=[new d.Paragraph({text:"Artwork check report",heading:d.HeadingLevel.TITLE})];
   if(r.sample)kids.push(P("SAMPLE FILE: generated test artwork, not a real job.",{bold:true}));
   kids.push(T([3000,12000],["Job detail",""],r.job));
@@ -470,7 +558,7 @@ function buildDoc(r){
     kids.push(H(title));const note=catNote(r,k);if(note)kids.push(P(note));
     const items=r.findings.filter(f=>f.cat===k);
     if(items.length)kids.push(T([600,800,2700,4300,4300,1300,1000],["#","Page","Issue","Found","Suggested fix","Priority","Done"],
-      items.map(f=>[String(++n),String(f.page),f.issue,f.found,f.fix,{text:f.priority,fill:f.priority==="High"?"F8D3E2":f.priority==="Medium"?"FCEBC0":"E3EEF5"},{box:true}])));
+      items.map(f=>[String(++n),String(f.page),f.issue,f.found,f.fix,{text:f.priority,fill:f.priority==="High"?"F8D3E2":f.priority==="Medium"?"FCEBC0":"E3EEF5"},{box:true,checked:f.done}])));
   });
   kids.push(H("Images and effective DPI"),r.images.length?T([900,2000,2600,2000,2700,1600,3200],IMG_HEAD,r.images):P("No placed images in this PDF."));
   kids.push(H("File inventory"),T([4000,8000,3000],["Item","Detail","Pages"],r.inventory));
@@ -479,7 +567,7 @@ function buildDoc(r){
     footers:{default:new d.Footer({children:[new d.Paragraph({alignment:d.AlignmentType.RIGHT,children:[new d.TextRun({children:["Page ",d.PageNumber.CURRENT," of ",d.PageNumber.TOTAL_PAGES],size:16})]})]})},children:kids}]});
 }
 async function download(){
-  const s=$("dlStatus");let dl=await downloadsP;
+  const s=$("dlStatus");s.hidden=false;let dl=await downloadsP;
   if(!dl&&!window.claude)dl={save:async({filename,data})=>{const a=el("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}};
   if(!dl){s.textContent="Saving files is not available in this view. Open the app in claude.ai while signed in.";return}
   try{s.textContent="Building report…";const blob=await docx.Packer.toBlob(buildDoc(result));
@@ -523,7 +611,8 @@ async function run(bytes,file,isSample){
       ];
     const images=a.images.map(i=>[String(i.page),`${i.w} × ${i.h}`,i.mm,i.dpi?String(i.dpi):"Unknown",i.dpi?`${i.dx} × ${i.dy}`:"–",i.space,!i.dpi?"Check manually":Math.min(i.w,i.h)<=8?"Tiny image, not rated":i.dpi<o.dpi?"Below "+o.dpi+" DPI":"OK"]);
     const job=[["Artwork file",file],["Client",$("client").value||"–"],["Job",$("job").value||"–"],["Version",$("version").value||"–"],["Checked by",$("checker").value||"–"],["Date",new Date().toLocaleDateString("en-ZA",{day:"numeric",month:"long",year:"numeric"})],["Notes",$("notes").value||"–"],["Spelling checked by",proof==="done"?engine:"Not checked"]];
-    result={file,sample:isSample,jobName:$("job").value,job,findings,copy,proof,inventory,images,engine,verdicts:verdicts(a)};
+    const boxes=(await PDFDocument.load(bytes.slice(0),{updateMetadata:false,ignoreEncryption:true})).getPages().map(p=>{if(!p.node.get(N("TrimBox")))return{};const q=b=>[b.x,b.y,b.x+b.width,b.y+b.height];return{trim:q(p.getTrimBox()),bleed:q(p.getBleedBox())}});
+    result={pdf,pages,boxes,file,sample:isSample,jobName:$("job").value,job,findings,copy,proof,inventory,images,engine,verdicts:verdicts(a)};
     render(result);say("Check complete.");
   }catch(e){console.error(e);say(e.name==="InvalidPDFException"||/parse|PDF header/i.test(e.message)?"This file could not be read as a PDF. Re-export it and try again.":e.message)}
   finally{$("run").disabled=$("demo").disabled=false}
