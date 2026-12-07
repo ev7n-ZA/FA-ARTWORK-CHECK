@@ -112,7 +112,6 @@ td.fail,td.big{color:var(--high);font-weight:700}td.pass{color:var(--pass)}td.ma
     <section class="box"><h2>Verify</h2>
       <label class="f">Final barcode number(s), separated by commas<input type="text" id="cs-barcode" placeholder="e.g. 6001234567899, 6009876543214"></label>
       <p class="hint" id="cs-barcode-msg"></p>
-      <label class="f">Words to accept (brand and product names)<textarea id="cs-words"></textarea></label>
     </section>
   </div>
   <div class="run"><button class="btn" id="cs-run">Run client service checks</button><span class="status" id="cs-status" role="status"></span></div>
@@ -134,15 +133,14 @@ td.fail,td.big{color:var(--high);font-weight:700}td.pass{color:var(--pass)}td.ma
       <label class="f">Job name / number<input type="text" id="fa-job"></label>
       <label class="zone" id="fa-art-zone"><b>Choose or drop finished art PDFs</b>You can add several files<input type="file" id="fa-art" accept=".pdf" multiple></label>
       <ul class="files" data-for="fa-art"></ul>
-      <div class="row"><label class="f">Expected width (mm)<input type="number" step="0.1" id="fa-w"></label><label class="f">Expected height (mm)<input type="number" step="0.1" id="fa-h"></label></div>
-      <div class="row"><label class="f">Size tolerance (mm)<input type="number" step="0.1" id="fa-tol" value="0.5"></label><label class="f">Barcode number(s), comma separated<input type="text" id="fa-barcode"></label></div>
+      <label class="f">Barcode number(s), comma separated<input type="text" id="fa-barcode"></label>
       <p class="hint" id="fa-barcode-msg"></p>
     </section>
     <section class="box"><h2>Print method</h2>
       <label class="f">Print method<select id="fa-method"><option value="">Select…</option><option>Flexo</option><option>Litho</option><option>Gravure</option><option>Digital</option><option>Screen</option><option>Other</option></select></label>
       <p class="hint">The values below are starting examples. Change them to your printer’s specification; they are remembered per method.</p>
-      <div class="row"><label class="f">Colour stations available<input type="number" id="fa-max"></label><label class="f">Minimum bleed (mm)<input type="number" step="0.1" id="fa-bleed"></label>
-      <label class="f">Minimum barcode size (%)<input type="number" id="fa-mag"></label><label class="f">Minimum image dpi<input type="number" id="fa-dpi"></label></div>
+      <div class="row"><label class="f">Colour stations available<input type="number" id="fa-max"></label><label class="f">Minimum barcode size (%)<input type="number" id="fa-mag"></label>
+      <label class="f">Minimum image dpi<input type="number" id="fa-dpi"></label></div>
       <label class="f">White ink plate should<select id="fa-white"><option value="any">Not checked</option><option value="knock">Knock out</option><option value="over">Overprint</option></select></label>
       <label class="f">Setup notes<input type="text" id="fa-notes" placeholder="Substrate, press, printer…"></label>
     </section>
@@ -150,6 +148,7 @@ td.fail,td.big{color:var(--high);font-weight:700}td.pass{color:var(--pass)}td.ma
       <div class="row"><label class="f">Body copy<input type="number" step="0.1" id="fa-body" value="1.2"></label><label class="f">Storage instruction<input type="number" step="0.1" id="fa-storage" value="3"></label>
       <label class="f">Gramage 0–100 g / ml<input type="number" step="0.1" id="fa-gsmall" value="4"></label><label class="f">Gramage 1 kg / 1 L and up<input type="number" step="0.1" id="fa-glarge" value="6"></label></div>
       <div class="row"><label class="f">Nutrition table from<input type="number" step="0.1" id="fa-nmin" value="1"></label><label class="f">Nutrition table up to<input type="number" step="0.1" id="fa-nmax" value="1.2"></label></div>
+      <label class="f">Gramage inside a nutrition table (minimum)<input type="number" step="0.1" id="fa-ngram" value="1.2"></label>
       <label class="f">Gramage 101–999 g / ml<input type="number" step="0.1" id="fa-gmid" placeholder="not set – flagged for a manual check"></label>
     </section>
   </div>
@@ -70865,6 +70864,7 @@ async function wordReport(title, S, job, summary) {
 }
 
 /* ================= PDF content analysis: colours, overprint, images ================= */
+const DIELINE = /die ?line|die ?cut|\bdie\b|cutter|cut ?line|cut ?contour|crease|fold|perf|keyline/i;
 async function analysePdf(bytes, ignore = () => false) {
   const L = PDFLib;
   const pdf = await L.PDFDocument.load(bytes, {ignoreEncryption: true, updateMetadata: false});
@@ -70877,7 +70877,7 @@ async function analysePdf(bytes, ignore = () => false) {
   const arr = o => o?.asArray ? o.asArray().map(look) : [];
   const data = s => { try { return L.decodePDFRawStream(s).decode(); } catch (e) { try { return s.getUnencodedContents?.() || s.getContents(); } catch (_) { return null; } } };
 
-  const R = {rgbAt: [], process: {C: false, M: false, Y: false, K: false}, spots: new Map(), rgb: new Set(), images: [], pages: [], white: [], spotWhite: [], warnings: new Set()};
+  const R = {content: [], tech: [], rgbAt: [], process: {C: false, M: false, Y: false, K: false}, spots: new Map(), rgb: new Set(), images: [], pages: [], white: [], spotWhite: [], warnings: new Set()};
   const mul = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
   const apply = (m, x, y) => [x * m[0] + y * m[2] + m[4], x * m[1] + y * m[3] + m[5]];
 
@@ -71012,14 +71012,27 @@ async function analysePdf(bytes, ignore = () => false) {
     let s = state, stack = [], saved = [], path = [], tm = [1, 0, 0, 1, 0, 0], lm = tm.slice();
     const pt = (x, y) => path.push(apply(s.ctm, x, y));
     const bbox = pts => { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+    let pend = null;
+    const inter = (a, b) => { const r = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]; return r[2] > r[0] || r[3] > r[1] ? r : null; };
+    const takeClip = () => { if (pend) { s.clip = s.clip ? (inter(s.clip, pend) || [0, 0, 0, 0]) : pend; pend = null; } };
+    const addContent = box => {
+      if (!box) return;
+      const b = s.clip ? inter(box, s.clip) : box; if (!b) return;
+      const c = R.content[pi]; R.content[pi] = c ? [Math.min(c[0], b[0]), Math.min(c[1], b[1]), Math.max(c[2], b[2]), Math.max(c[3], b[3])] : b;
+    };
+    const technical = (cs, v) => cs?.t === 'sep' && v.some(x => x > .001) && cs.names.some(n => TECH.test(n) || DIELINE.test(n));
     function paint(fill, stroke, box, kind) {
+      takeClip();
       if (box && ignore(pi, box)) return;
+      const used = [fill && [s.fcs, s.fc], stroke && [s.scs, s.sc]].filter(Boolean);
+      if (box && used.some(([c, v]) => !technical(c, v) && !isWhite(c, v))) addContent(box);
       if (box && ((fill && /rgb|lab/.test(s.fcs.t)) || (stroke && /rgb|lab/.test(s.scs.t)))) R.rgbAt.push({page: pi, box});
       if (fill) { useColour(s.fcs, s.fc, kind); whiteCheck(s.fcs, s.fc, s.opf, box, kind, 'fill'); }
       if (stroke) { useColour(s.scs, s.sc, kind); whiteCheck(s.scs, s.sc, s.ops, box, kind, 'outline'); }
     }
     function whiteCheck(cs, v, op, box, kind, part) {
       if (!box) return;
+      if (cs?.t === 'sep' && v.some(x => x > .001) && cs.names.some(n => DIELINE.test(n))) R.tech.push({page: pi, box, op, kind, part, name: cs.names.filter(n => DIELINE.test(n)).join('/')});
       if (isWhite(cs, v) && op) R.white.push({page: pi, box, kind, part});
       if (isSpotWhite(cs) && v.some(x => x > .001)) R.spotWhite.push({page: pi, box, kind, op, name: cs.names.join('/')});
     }
@@ -71041,6 +71054,7 @@ async function analysePdf(bytes, ignore = () => false) {
       const box = bbox([apply(s.ctm, 0, 0), apply(s.ctm, 1, 0), apply(s.ctm, 1, 1), apply(s.ctm, 0, 1)]);
       if (mask) { paint(true, false, box, 'image mask'); return; }
       if (ignore(pi, box)) return;
+      takeClip(); addContent(box);
       const cs = colourSpace(get(dict, 'ColorSpace') || get(dict, 'CS'), res);
       useWhole(cs, 'image');
       const wi = Math.hypot(s.ctm[0], s.ctm[1]) / 72, hi = Math.hypot(s.ctm[2], s.ctm[3]) / 72;
@@ -71087,7 +71101,8 @@ async function analysePdf(bytes, ignore = () => false) {
         case 'f': case 'F': case 'f*': paint(true, false, path.length && bbox(path), 'object'); path = []; break;
         case 'S': case 's': paint(false, true, path.length && bbox(path), 'object'); path = []; break;
         case 'B': case 'B*': case 'b': case 'b*': paint(true, true, path.length && bbox(path), 'object'); path = []; break;
-        case 'n': path = []; break;
+        case 'W': case 'W*': if (path.length) pend = bbox(path); break;
+        case 'n': takeClip(); path = []; break;
         case 'sh': { const sh = get(get(res, 'Shading'), lastName()); if (sh) useWhole(colourSpace(get(sh.dict || sh, 'ColorSpace'), res), 'gradient'); break; }
         case 'BT': tm = [1, 0, 0, 1, 0, 0]; lm = tm.slice(); break;
         case 'Tf': s.fsize = a[a.length - 1]; break;
@@ -71132,11 +71147,15 @@ async function analysePdf(bytes, ignore = () => false) {
     if (c) parts = (c.asArray ? c.asArray().map(look) : [c]).map(data).filter(Boolean);
     const total = parts.reduce((s, p) => s + p.length + 1, 0), all = new Uint8Array(total);
     let o = 0; for (const p of parts) { all.set(p, o); o += p.length; all[o++] = 10; }
-    const init = {ctm: [1, 0, 0, 1, 0, 0], fcs: {t: 'gray', n: 1}, fc: [0], scs: {t: 'gray', n: 1}, sc: [0], opf: false, ops: false, fsize: 1, tr: 0, tl: 0};
+    const init = {clip: null, ctm: [1, 0, 0, 1, 0, 0], fcs: {t: 'gray', n: 1}, fc: [0], scs: {t: 'gray', n: 1}, sc: [0], opf: false, ops: false, fsize: 1, tr: 0, tl: 0};
     try { run(all, res, init, pi, 0); } catch (e) { console.error(e); R.warnings.add(`Page ${pi + 1}: part of the page could not be analysed`); }
     const u = num(get(node, 'UserUnit')) || 1;
     const size = b => ({x: b.x, y: b.y, width: b.width, height: b.height, w: b.width * u * MM, h: b.height * u * MM});
-    R.pages.push({media: size(page.getMediaBox()), trim: size(page.getTrimBox()), bleed: size(page.getBleedBox()), hasTrim: !!node.get(L.PDFName.of('TrimBox')), hasBleed: !!node.get(L.PDFName.of('BleedBox')), rotate: page.getRotation().angle % 180 !== 0});
+    const dieItems = R.tech.filter(t => t.page === pi), mainDie = dieItems.filter(t => !/crease|fold|perf/i.test(t.name)), use = mainDie.length ? mainDie : dieItems;
+    const die = use.length ? [Math.min(...use.map(t => t.box[0])), Math.min(...use.map(t => t.box[1])), Math.max(...use.map(t => t.box[2])), Math.max(...use.map(t => t.box[3]))] : null;
+    const mb = page.getMediaBox(), page_ = [mb.x, mb.y, mb.x + mb.width, mb.y + mb.height], cb = R.content[pi];
+    const content = cb ? [Math.max(cb[0], page_[0]), Math.max(cb[1], page_[1]), Math.min(cb[2], page_[2]), Math.min(cb[3], page_[3])] : null;
+    R.pages.push({u, die, content, media: size(page.getMediaBox()), trim: size(page.getTrimBox()), bleed: size(page.getBleedBox()), hasTrim: !!node.get(L.PDFName.of('TrimBox')), hasBleed: !!node.get(L.PDFName.of('BleedBox')), rotate: page.getRotation().angle % 180 !== 0});
   });
   return R;
 }
@@ -71193,6 +71212,7 @@ const STORAGE = /\b(stor(e|age)\b|keep (refrigerated|frozen|cool|dry|in)|refrige
 const GRAM = /^\W*(?:(?:net|nett|netto)\s*(?:wt\.?|weight|mass|contents?|massa|volume|vol\.?)?\s*:?\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|ℓ|litres?|liters?)\s*[e℮]?\W*$/i;
 
 const NUTRIENT = /^\W*(energy|energie|protein|prote[iï]en|glyca?emic carb|carbohydrate|koolhidra|of which|total sugars?|sugars?\b|totale suiker|total fat|totale vet|fat\b|saturated|versadigde|trans[ -]?fat|mono[ -]?unsaturated|poly[ -]?unsaturated|cholesterol|(total )?dietary fib|fib(re|er)\b|vesel|(total )?sodium|natrium|salt\b)/i;
+const NUTRI_GRAM = /\b(per|serving|servings|portion|pack|net|contents?|size)\b[^]*\d\s*(kg|g|ml|l|ℓ)\b|\d\s*(kg|g|ml|l|ℓ)\b[^]*\b(per|serving|portion)\b/i;
 const NUTRI_HEAD = /nutrition(al)?\s*(information|facts|table|values?|info)|typical (nutritional )?(information|values)|voedings?(inligting|waarde)/i;
 
 /* Lines belonging to a nutrition table, worked out in the text's own direction so rotated tables work */
@@ -71221,7 +71241,7 @@ function nutritionLines(pg) {
     const members = new Set(group);
     for (let grew = true; grew;) {
       grew = false;
-      for (const b of peers) if (!members.has(b) && b.v >= v0 && b.v <= v1 + size && b.u0 >= u0 - size * 3 && b.u0 <= u1 + size * 14) { members.add(b); u1 = Math.max(u1, b.u1); grew = true; }
+      for (const b of peers) if (!members.has(b) && b.v >= v0 && b.v <= v1 + size && b.u0 >= u0 - size * 3 && b.u0 <= Math.max(u1 + size * 14, u0 + size * 60)) { members.add(b); u1 = Math.max(u1, b.u1); grew = true; }
     }
     members.forEach(b => out.add(b.line));
   }
@@ -71249,7 +71269,11 @@ function classifyCopy(rows, opt) {
     const mm = r.v * seg.it.size * MM;
     let cat = 'Body copy', min = opt.body;
     let max = null;
-    if (nutri) { cat = 'Nutrition table'; min = opt.nutriMin; max = opt.nutriMax; }
+    if (nutri) {
+      const g = NUTRI_GRAM.test(text) || (!NUTRIENT.test(text) && /\d\s*(kg|g|ml|l|ℓ)\b/i.test(text));
+      cat = g ? 'Nutrition table (gramage)' : 'Nutrition table';
+      min = g ? opt.nutriGram : opt.nutriMin; max = g ? null : opt.nutriMax;
+    }
     else if (storage) { cat = 'Storage instruction'; min = opt.storage; }
     else if (gm) {
       const v = parseFloat(gm[1].replace(',', '.')), u = gm[2].toLowerCase();
@@ -71280,19 +71304,25 @@ function buildPreflight(d, A, codes, copy, opt) {
 
   if (A.rgb.size) add('Colour', 'High', `RGB / Lab colour found: ${[...A.rgb].join(', ')}`, 'Convert to CMYK or the correct spot colour', [...A.images.filter(i => /RGB|LAB/.test(i.cs)), ...A.rgbAt].slice(0, 300).map(boxOcc));
 
-  /* Size */
-  const sizes = A.pages.map(p => { const b = p.trim; return p.rotate ? [b.h, b.w] : [b.w, b.h]; });
-  const sizeText = [...new Set(sizes.map(s => `${fmt(s[0])} × ${fmt(s[1])} mm`))].join(', ');
-  let sizeState = 'info', sizeNote = A.pages.every(p => p.hasTrim) ? 'trim size' : 'no trim box set – page size shown';
-  if (opt.width && opt.height) {
-    const bad = sizes.map((s, i) => ({s, i})).filter(({s}) => Math.abs(s[0] - opt.width) > opt.tol || Math.abs(s[1] - opt.height) > opt.tol);
-    sizeState = bad.length ? 'fail' : 'pass';
-    sizeNote = `expected ${opt.width} × ${opt.height} mm`;
-    for (const {s, i} of bad) add('Size', 'High', `Page ${i + 1} is ${fmt(s[0])} × ${fmt(s[1])} mm`, `Expected ${opt.width} × ${opt.height} mm (±${opt.tol} mm)`);
-  }
-  if (!A.pages.every(p => p.hasTrim)) { add('Size', 'Medium', 'No trim box is set in the PDF', 'Export with a trim box so the finished size can be confirmed'); if (sizeState !== 'fail') sizeState = 'warn'; }
-  const bleeds = A.pages.map(p => Math.max(0, Math.min(p.trim.x - p.bleed.x, p.trim.y - p.bleed.y, p.bleed.x + p.bleed.width - p.trim.x - p.trim.width, p.bleed.y + p.bleed.height - p.trim.y - p.trim.height)) * MM);
-  const minBleed = Math.min(...bleeds);
+  /* Size and bleed, read from the dieline (falls back to the trim box) */
+  const pageInfo = A.pages.map(p => {
+    const t = p.trim, ref = p.die || (p.hasTrim ? [t.x, t.y, t.x + t.width, t.y + t.height] : null), c = p.content;
+    const dims = ref ? [(ref[2] - ref[0]) * p.u * MM, (ref[3] - ref[1]) * p.u * MM] : [p.media.w, p.media.h];
+    if (p.rotate) dims.reverse();
+    const sides = ref && c ? {left: (ref[0] - c[0]) * p.u * MM, right: (c[2] - ref[2]) * p.u * MM, bottom: (ref[1] - c[1]) * p.u * MM, top: (c[3] - ref[3]) * p.u * MM} : null;
+    if (sides) for (const k in sides) sides[k] = Math.max(0, sides[k]);
+    return {dims, ref, sides, die: !!p.die};
+  });
+  const haveDie = pageInfo.some(p => p.die);
+  const sizeText = [...new Set(pageInfo.map(p => `${fmt(p.dims[0])} × ${fmt(p.dims[1])} mm`))].join(', ');
+  const sizeNote = pageInfo.every(p => p.die) ? 'measured from the dieline' : pageInfo.some(p => p.ref) ? 'no dieline on some pages – trim box size used there' : 'no dieline or trim box – page size shown';
+  const sizeState = pageInfo.every(p => p.die) ? 'info' : 'warn';
+  const sideText = s => ['left', 'right', 'top', 'bottom'].map(k => `${k} ${fmt(s[k])}`).join(', ') + ' mm';
+  const measured = pageInfo.filter(p => p.sides);
+  const minBleed = measured.length ? Math.min(...measured.map(p => Math.min(...Object.values(p.sides)))) : null;
+  const bleedValue = !pageInfo.some(p => p.ref) ? 'Not measured' : !measured.length ? 'No artwork found' : `${fmt(minBleed)} mm minimum`;
+  const bleedNote = !pageInfo.some(p => p.ref) ? 'needs a dieline or trim box' : measured.map((p, i) => (measured.length > 1 ? `Page ${i + 1}: ` : '') + sideText(p.sides)).join(' | ');
+  const bleedState = !measured.length ? 'warn' : 'info';
 
   /* Barcode */
   let bcState = 'fail', bcValue = 'No scannable barcode found', bcNote = '';
@@ -71329,7 +71359,7 @@ function buildPreflight(d, A, codes, copy, opt) {
   const mid = manual.filter(c => !c.min);
   if (mid.length) add('Copy height', 'Medium', `No minimum set for ${[...new Set(mid.map(c => `${c.cat} at ${fmt(c.mm, 2)} mm`))].join(', ')}`, 'Enter the minimum for 101–999 g/ml, or check by hand', mid.map(x => ({pi: x.pi, quads: x.quads})));
   const est = manual.filter(c => c.min);
-  const nutriCount = copy.filter(c => c.cat === 'Nutrition table').length;
+  const nutriCount = copy.filter(c => c.cat.startsWith('Nutrition table')).length;
   if (est.length) add('Copy height', 'Medium', `${est.length} line(s) are close to the minimum in a font that is not embedded`, 'Measure by hand', est.map(x => ({pi: x.pi, quads: x.quads})));
   const noText = !d.pages.some(p => p.lines.length);
   if (noText) add('Copy height', 'High', 'No live text found – copy is probably outlined or an image', 'Copy heights must be measured by hand, or supply a PDF with live text');
@@ -71345,6 +71375,10 @@ function buildPreflight(d, A, codes, copy, opt) {
     if (wrong.length) add('White overprint', 'High', `White ink (${[...new Set(wrong.map(w => w.name))].join(', ')}) is set to ${want ? 'knock out' : 'overprint'} on ${wrong.length} item(s)`, `This print method setup expects white ink to ${want ? 'overprint' : 'knock out'}`, wrong.map(boxOcc));
   }
 
+  /* Dieline overprint */
+  const dl = A.tech, dieKnock = dl.filter(d => !d.op), dieNames = [...new Set(dl.map(d => d.name))].join(', ');
+  if (dieKnock.length) add('Dieline overprint', 'High', `Dieline (${[...new Set(dieKnock.map(d => d.name))].join(', ')}) is set to knock out on ${dieKnock.length} item(s)`, 'Set the dieline to overprint so it does not cut out the artwork', dieKnock.map(boxOcc));
+
   /* Images */
   const low = A.images.filter(i => opt.minDpi && i.dpi < opt.minDpi - 1);
   if (low.length) add('Images', 'Medium', `${low.length} image(s) below ${opt.minDpi} dpi (lowest ${Math.round(Math.min(...low.map(i => i.dpi)))} dpi)`, 'Replace with higher resolution images', low.map(boxOcc));
@@ -71354,10 +71388,10 @@ function buildPreflight(d, A, codes, copy, opt) {
   const chk = (label, ok, detail) => setup.push({label, ok, detail});
   if (!opt.method) add('Print method', 'Medium', 'No print method was entered', 'Select the print method to confirm the setup');
   if (opt.maxStations) chk('Colour stations', count() <= opt.maxStations, `${count()} used, ${opt.maxStations} available`);
-  if (opt.minBleed !== null) chk('Bleed', minBleed >= opt.minBleed - .1, `${fmt(minBleed)} mm found, ${opt.minBleed} mm needed`);
   if (opt.minMag) { const m = codes.filter(c => c.mag); chk('Barcode size', m.length > 0 && m.every(c => c.mag >= opt.minMag - 1.5), m.length ? `${m.map(c => Math.round(c.mag) + '%').join(', ')}, minimum ${opt.minMag}%` : 'no barcode measured'); }
   if (opt.minDpi) chk('Image resolution', !low.length, low.length ? `${low.length} below ${opt.minDpi} dpi` : `all at least ${opt.minDpi} dpi`);
   chk('Colour mode', !A.rgb.size, A.rgb.size ? 'RGB/Lab present' : 'no RGB or Lab');
+  if (dl.length) chk('Dieline overprint', !dieKnock.length, dieKnock.length ? `${dieKnock.length} item(s) knock out` : 'overprinting');
   chk('White overprint', !wo.length, wo.length ? `${wo.length} white item(s) overprinting` : 'no white overprinting');
   if (opt.whiteInk !== 'any') chk('White ink plate', sw.length > 0 && sw.every(w => w.op === (opt.whiteInk === 'over')), sw.length ? `white ink should ${opt.whiteInk === 'over' ? 'overprint' : 'knock out'}` : 'no white ink plate found');
   for (const s of setup.filter(s => !s.ok)) if (['Colour stations', 'Bleed'].includes(s.label) || (s.label === 'White ink plate' && !sw.length)) add('Print method', 'High', `${s.label}: ${s.detail}`, `Correct the setup for ${opt.method || 'this print method'}`);
@@ -71368,10 +71402,12 @@ function buildPreflight(d, A, codes, copy, opt) {
     const setupFail = setup.filter(s => !s.ok);
     return [
       {label: 'Colour stations', value: `${n}`, note: stations.filter(s => s.counted).map(s => s.name).join(', ') || 'none', state: opt.maxStations && n > opt.maxStations ? 'fail' : 'info'},
-      {label: 'Size', value: sizeText, note: `${sizeNote}; bleed ${fmt(minBleed)} mm`, state: sizeState},
+      {label: haveDie ? 'Size (dieline)' : 'Size', value: sizeText, note: sizeNote, state: sizeState},
+      {label: 'Bleed outside dieline', value: bleedValue, note: bleedNote, state: bleedState},
       {label: 'Barcode scan', value: bcValue, note: bcNote, state: bcState},
       {label: 'Copy heights', value: fails.length || big.length ? [fails.length && `${fails.length} line(s) too small`, big.length && `${big.length} table line(s) too large`].filter(Boolean).join(', ') : copy.length ? `${copy.length} line(s) checked` : 'Nothing to measure', note: [nutriCount ? `nutrition table: ${nutriCount} line(s)` : 'no nutrition table detected', manual.length && `${manual.length} to check by hand`].filter(Boolean).join('; '), state: copyState},
       {label: 'White overprint', value: wo.length ? `${wo.length} white item(s) overprinting` : 'No white overprinting', note: sw.length ? `white ink plate: ${sw.filter(w => w.op).length} overprint, ${sw.filter(w => !w.op).length} knock out` : '', state: wo.length || F.some(f => f.type === 'White overprint') ? 'fail' : 'pass'},
+      {label: 'Dieline overprint', value: !dl.length ? 'No dieline found' : dieKnock.length ? `${dieKnock.length} item(s) knock out` : 'Overprinting', note: dieNames || 'name the spot colour “Dieline”, “Cutter” or similar', state: !dl.length ? 'warn' : dieKnock.length ? 'fail' : 'pass'},
       {label: 'Colour mode', value: A.rgb.size ? 'Contains RGB / Lab' : A.spots.size ? 'CMYK / spot only' : 'CMYK only', note: A.rgb.size ? [...A.rgb].join(', ') : 'no RGB images or colours', state: A.rgb.size ? 'fail' : 'pass'},
       {label: `Print setup: ${opt.method || 'not entered'}`, value: !opt.method ? 'Not confirmed' : setupFail.length ? 'Setup not correct' : 'Setup confirmed', note: setupFail.map(s => `${s.label}: ${s.detail}`).join('; ') || (opt.notes || ''), state: !opt.method ? 'warn' : setupFail.length ? 'fail' : 'pass'}
     ];
@@ -71430,8 +71466,6 @@ function bindCode(input, out) {
 }
 bindCode($('#cs-barcode'), $('#cs-barcode-msg'));
 bindCode($('#fa-barcode'), $('#fa-barcode-msg'));
-$('#cs-words').value = store.get('fa.words') || '';
-$('#cs-words').onchange = e => store.set('fa.words', e.target.value);
 
 const val = id => $(id).value.trim();
 const numv = id => val(id) === '' ? null : Number(val(id).replace(',', '.'));
@@ -71457,7 +71491,7 @@ $('#cs-run').onclick = () => busy($('#cs-run'), $('#cs-status'), async say => {
   if (csBrief.files.length) brief = (await readBrief(csBrief.files[0])) + '\n' + brief;
   say('Loading dictionary and checking copy…'); await tick(); await tick();
   const speller = await getSpeller();
-  const custom = new Set(val('#cs-words').toLowerCase().split(/[\s,;]+/).filter(Boolean));
+  const custom = new Set();
   const spec = specOpt('cs');
   const r = runCsChecks(docs, brief, {spec, custom, allFiles: false}, speller);
 
@@ -71517,7 +71551,7 @@ $('#cs-run').onclick = () => busy($('#cs-run'), $('#cs-status'), async say => {
   CS.summary = summary;
   $('#cs-cards').innerHTML = cards(summary);
   $('#cs-results').hidden = false;
-  renderList(CS, $('#cs-list'), csPreview, {addWord: w => { const t = $('#cs-words'); t.value = (t.value + ' ' + w).trim(); store.set('fa.words', t.value); }});
+  renderList(CS, $('#cs-list'), csPreview);
   await csPreview.set(docs, marksFrom(CS.findings), spec);
   $('#cs-results').scrollIntoView({behavior: 'smooth'});
 });
@@ -71541,7 +71575,7 @@ const PRESETS = {
   Screen: {max: 6, bleed: 3, mag: 100, dpi: 200, white: 'any'},
   Other: {max: '', bleed: '', mag: 80, dpi: 300, white: 'any'}
 };
-const RULES = {max: '#fa-max', bleed: '#fa-bleed', mag: '#fa-mag', dpi: '#fa-dpi', white: '#fa-white'};
+const RULES = {max: '#fa-max', mag: '#fa-mag', dpi: '#fa-dpi', white: '#fa-white'};
 function loadRules() {
   const m = $('#fa-method').value;
   let p = PRESETS[m] || {max: '', bleed: '', mag: 80, dpi: 300, white: 'any'};
@@ -71619,9 +71653,9 @@ function renderCopy() {
 $('#fa-run').onclick = () => busy($('#fa-run'), $('#fa-status'), async say => {
   if (!faArt.files.length) throw new Error('Add at least one finished art PDF.');
   const spec = specOpt();
-  const opt = {spec, width: numv('#fa-w'), height: numv('#fa-h'), tol: numv('#fa-tol') ?? .5, barcodes: parseCodes($('#fa-barcode').value),
-    method: val('#fa-method'), notes: val('#fa-notes'), maxStations: numv('#fa-max'), minBleed: numv('#fa-bleed'), minMag: numv('#fa-mag'), minDpi: numv('#fa-dpi'), whiteInk: val('#fa-white'),
-    body: numv('#fa-body'), storage: numv('#fa-storage'), nutriMin: numv('#fa-nmin'), nutriMax: numv('#fa-nmax'), gramSmall: numv('#fa-gsmall'), gramMid: numv('#fa-gmid'), gramLarge: numv('#fa-glarge')};
+  const opt = {spec, barcodes: parseCodes($('#fa-barcode').value),
+    method: val('#fa-method'), notes: val('#fa-notes'), maxStations: numv('#fa-max'), minMag: numv('#fa-mag'), minDpi: numv('#fa-dpi'), whiteInk: val('#fa-white'),
+    body: numv('#fa-body'), storage: numv('#fa-storage'), nutriMin: numv('#fa-nmin'), nutriMax: numv('#fa-nmax'), nutriGram: numv('#fa-ngram'), gramSmall: numv('#fa-gsmall'), gramMid: numv('#fa-gmid'), gramLarge: numv('#fa-glarge')};
   const parts = [];
   for (const [i, file] of faArt.files.entries()) {
     const step = t => say(`${file.name} (${i + 1} of ${faArt.files.length}): ${t}…`);
